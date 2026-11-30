@@ -1,0 +1,145 @@
+Skipped (not translated automatically):
+send UpdateLowestTempCoord: $"({num12},{num13})"
+send UpdateLowestTemp: $"{num14}°C"
+send UpdateHighestTempCoord: $"({num15},{num16})"
+send UpdateHighestTemp: $"{num17}°C"
+send UpdateCorrectionValue1: "-" + (256 - data[34])
+send UpdateCorrectionValue2: "-" + (256 - data[35])
+send UpdateMinY16: num.ToString()
+send UpdateMinBeforeCorrect: ((double)num / 100.0).ToString("F2") + "℃"
+send UpdateMinBeforeCorrect: ((double)num / 10.0).ToString("F1") + "℃"
+send UpdateMinAfterCorrect: num
+send UpdateMaxY16: num.ToString()
+send UpdateMaxBeforeCorrect: ((double)num / 100.0).ToString("F2") + "℃"
+send UpdateMaxBeforeCorrect: ((double)num / 10.0).ToString("F1") + "℃"
+send UpdateMaxAfterCorrect: ((double)num / 100.0).ToString("F2") + "℃"
+send UpdateMaxAfterCorrect: ((double)num / 10.0).ToString("F1") + "℃"
+send UpdateMachineState: (data[65] == 0) ? "冷机" : "热机"
+send UpdateMeasureParamShutterMark: (data[77] == 0) ? "0" : "1"
+send UpdateP4: num
+send UpdateP5: num
+send UpdateP6: num
+send UpdateP7: num
+send UpdateSFFCCaptureTempRise: num
+send UpdateSFFCCaptureTempRise1: num
+send UpdateP8: num
+send UpdateP9: num
+send UpdateInterfaceProgram: Tuple.Create(data[29], data[30], data[31])
+recv UpdateAreaHighestCoordOfAdvance -> AreaHighestCoord: (string)value
+recv UpdateAreaHighestTempOfAdvance -> AreaHighestTemp: (string)value
+recv UpdateAreaColdestCoordOfAdvance -> AreaColdestCoord: (string)value
+recv UpdateAreaColdestTempOfAdvance -> AreaColdestTemp: (string)value
+recv UpdateAreaCursorCoordOfAdvance -> AreaCursorCoord: (string)value
+recv UpdateAreaCursorTempOfAdvance -> AreaCursorTemp: (string)value
+recv UpdateAreaAverageTempOfAdvance -> AreaAverageTemp: (string)value
+recv UpdateAnalyseRectRangeOfAdvance -> AreaMaxX: array[0] - 1
+recv UpdateAnalyseRectRangeOfAdvance -> AreaMaxY: array[1] - 1
+recv UpdateAnalyseRectRangeOfAdvance -> AreaMaxW: array[0]
+recv UpdateAnalyseRectRangeOfAdvance -> AreaMaxH: array[1]
+recv UpdateColorValue1 -> ColorValue1: (string)value
+recv UpdateColorValue2 -> ColorValue2: (string)value
+recv UpdateIsAiscCoin -> m_IsIGS: flag
+recv UpdateIsAiscCoin -> m_IsAiscCoin: (Visibility)2
+recv UpdateIsAiscCoin -> m_SOCVisibility: (Visibility)2
+recv UpdateIsAiscCoin -> m_IsSOCVisibility: (Visibility)0
+recv UpdateIsAiscCoin -> m_IConAndNotSocVisibility: (Visibility)2
+recv UpdateADCValue -> XStep1: SeriesLables_ADC.Count / 26 + 1
+recv UpdateY16StdValue -> XStep2: SeriesLables_Y16Std.Count / 26 + 1
+recv UpdateAFGradValue -> XStep3: SeriesLables_AFGrad.Count / 51 + 1
+recv UpdateAreaColdestTempOfBigVideo -> m_areaColdestTemp: (string)value
+recv UpdateColdestTempCursorTextAlignmentOfBigVideo -> m_coldestTempCursorTextAlignment: (HorizontalAlignment)value
+recv UpdateAreaHighestTempOfBigVideo -> m_areaHighestTemp: (string)value
+recv UpdateHighestTempCursorTextAlignmentOfBigVideo -> m_highestTempCursorTextAlignment: (HorizontalAlignment)value
+recv UpdateAreaAverageTempBigVideo -> m_areaAverageTemp: (string)value
+recv UpdateAreaCursorTempBigVideo -> m_areaCursorTemp: (string)value
+recv UpdateModuleInfo -> ModuleType: CommonFunc.LgResourceDic[(object)moduleTypeKey].ToString()
+recv UpdateModuleInfo -> ModuleName: coinMap[0]
+recv UpdateIdentificationCode -> IdentificationCode: ((string)value)?.Replace(" ", "")
+recv UpdateFirmwareVersion -> FirmwareVersion: (string)value
+recv UpdateNetDeviceInfo -> MAC: string.Join("", guide_net_device_info_t.mac).Trim(new char[1])
+recv UpdateNetDeviceInfo -> IP: string.Join("", guide_net_device_info_t.ip).Trim(new char[1])
+recv UpdateNetDeviceInfo -> SubMask: string.Join("", guide_net_device_info_t.subMask).Trim(new char[1])
+recv UpdateNetDeviceInfo -> GateWay: string.Join("", guide_net_device_info_t.gateWay).Trim(new char[1])
+recv UpdateNetDeviceInfo -> SetIP: IP
+recv UpdateNetDeviceInfo -> SetSubMask: SubMask
+recv UpdateNetDeviceInfo -> SetGateWay: GateWay
+recv UpdateNetVersion -> NetVersion: (string)value
+recv UpdateStartupTime -> StartupTime: (string)value
+recv UpdateErrorAndSumValue -> ErrorAndSumValue: (string)value
+recv UpdateImageMode_ASIC_Expert -> m_imageMode_ASIC: b
+recv UpdateMacAddress -> m_MacAddress: value?.ToString()
+recv UpdateResTrmEvenContent -> ResTrmEvenContent: (string)value
+recv UpdateBiasModeContent -> BiasModeContent: (string)value
+recv UpdateP4Content -> P4Content: (string)value
+recv UpdateP5Content -> P5Content: (string)value
+recv UpdateP6Content -> P6Content: (string)value
+recv UpdateP7Content -> P7Content: (string)value
+recv UpdateP8Content -> P8Content: (string)value
+recv UpdateP9Content -> P9Content: (string)value
+recv UpdateGearClosedLoop150 -> m_gearClosedLoop150: (string)value
+recv UpdateGearClosedLoop550 -> m_gearClosedLoop550: (string)value
+recv UpdateHighGearClosedLoop -> m_HighGearClosedLoop: (string)value
+recv UpdateLowGearClosedLoop -> m_LowGearClosedLoop: (string)value
+recv UpdateSensorState -> m_sensorState: (string)value
+recv UpdateFocusDefinition -> m_focusDefinition: (string)value
+recv UpdateInterfaceProgram -> IPYear: tuple.Item1
+recv UpdateInterfaceProgram -> IPMonth: tuple.Item2
+recv UpdateInterfaceProgram -> IPDay: tuple.Item3
+recv UpdateMeasureParamShutterMark -> m_measureParamShutterMark: (string)value
+recv UpdateMachineState -> m_machineState: (string)value
+recv UpdateRealShutterTemperature -> m_realShutterTemperature: (string)value
+recv UpdateInitShutterTemperature -> m_initShutterTemperature: (string)value
+recv UpdatePCBTemperature -> m_pcbTemperature: (string)value
+recv UpdateRealJiaoTemperature -> m_realJiaoTemperature: (string)value
+recv UpdateX16Value -> m_x16Value: (string)value
+recv UpdateTemperatureType1 -> m_temperatureType1: (string)value
+recv UpdateTemperatureType2 -> m_temperatureType2: (string)value
+recv UpdateMinY16 -> m_minY16: (string)value
+recv UpdateMaxY16 -> m_maxY16: (string)value
+recv UpdateMinBeforeCorrect -> m_minBeforeCorrect: (string)value
+recv UpdateMaxBeforeCorrect -> m_maxBeforeCorrect: (string)value
+recv UpdateMinAfterCorrect -> m_minAfterCorrect: ((double)num / 100.0).ToString("F2") + "℃"
+recv UpdateMinAfterCorrect -> m_minAfterCorrect: ((double)num / 10.0).ToString("F1") + "℃"
+recv UpdateMaxAfterCorrect -> m_maxAfterCorrect: (string)value
+recv UpdateDataPackageModuleCode -> m_DataPackageModuleCode: (string)value
+recv UpdateLensType -> m_ShotType: (string)value
+recv UpdateCorrectionValue1 -> m_correctionValue1: (string)value
+recv UpdateCorrectionValue2 -> m_correctionValue2: (string)value
+recv UpdateYear -> m_year: (string)value
+recv UpdateDay -> m_day: (string)value
+recv UpdateMonth -> m_month: (string)value
+recv UpdateFullSNOfK -> FullSN: (string)value
+recv UpdateSN_DJ -> m_sn_DJ: (string)value
+recv UpdateMini212SN_User -> Mini212SN: (string)value
+recv UpdateColdestTempCursorTextAlignment -> m_coldestTempCursorTextAlignment: (HorizontalAlignment)value
+recv UpdateHighestTempCursorTextAlignment -> m_highestTempCursorTextAlignment: (HorizontalAlignment)value
+recv UpdateAreaHighestTempCorlor -> m_areaHighestTempCorlor: (string)value
+recv UpdateAreaColdestTempCorlor -> m_areaColdestTempCorlor: (string)value
+recv UpdateUpdateBar -> UpdateBar: UpdateBarPathMap[(int)value]
+recv UpdateDeviceNameList -> DevID: DeviceList[DeviceList.Count - 1].DevID
+recv UpdateAnalogVideoSwitchVisibility -> AnalogVideoSwitchVisibility: (Visibility)value
+recv UpdateImageMode_ASIC -> m_imageMode_ASIC: b
+recv UpdateAnalogStandar0 -> m_analogStandar0: (string)value
+recv UpdateAnalogStandar1 -> m_analogStandar1: (string)value
+recv UpdateAnalogStandar2 -> m_analogStandar2: (string)value
+recv UpdateAnalogStandar3 -> m_analogStandar3: (string)value
+recv UpdateMaxFPSContent -> m_maxFPS: (string)value
+recv UpdateMidFPSContent -> m_midFPS: (string)value
+recv UpdateMinFPSContent -> m_minFPS: (string)value
+recv UpdateAutoFindBadPointCount -> AutoFindBadPointCount: (string)value
+recv UpdateCursorByMouse -> m_cursorY: (int)Math.Round(((Point)(ref pointd)).Y * (double)height / rectHeight)
+recv UpdateLowestTempCoord -> LowestTempCoord: (string)value
+recv UpdateLowestTemp -> LowestTemp: (string)value
+recv UpdateHighestTempCoord -> HighestTempCoord: (string)value
+recv UpdateHighestTemp -> HighestTemp: (string)value
+recv UpdateAreaHighestCoord -> AreaHighestCoord: (string)value
+recv UpdateAreaHighestTemp -> AreaHighestTemp: (string)value
+recv UpdateAreaColdestCoord -> AreaColdestCoord: (string)value
+recv UpdateAreaColdestTemp -> AreaColdestTemp: (string)value
+recv UpdateAreaCursorCoord -> AreaCursorCoord: (string)value
+recv UpdateAreaCursorTemp -> AreaCursorTemp: (string)value
+recv UpdateAreaAverageTemp -> AreaAverageTemp: (string)value
+recv UpdateAnalyseRectRange -> AreaMaxX: array[0] - 1
+recv UpdateAnalyseRectRange -> AreaMaxY: array[1] - 1
+recv UpdateAnalyseRectRange -> AreaMaxW: array[0]
+recv UpdateAnalyseRectRange -> AreaMaxH: array[1]

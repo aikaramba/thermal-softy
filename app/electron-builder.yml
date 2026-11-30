@@ -1,0 +1,21 @@
+appId: com.thermalstudio.app
+productName: Thermal Studio
+directories:
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - node_modules/ffmpeg-static/**
+  - node_modules/usb/**
+  - node_modules/@serialport/**
+mac:
+  target: [dmg]
+  category: public.app-category.developer-tools
+  extendInfo:
+    NSCameraUsageDescription: Thermal Studio reads video from USB thermal cameras.
+win:
+  target: [nsis]
+linux:
+  target: [AppImage, deb]
+  category: Science

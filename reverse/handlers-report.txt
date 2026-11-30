@@ -1,0 +1,250 @@
+## setter (24)
+AutoFocusSwitch: stmt: PrintAdvanceParamTimer.Change(10, 200)
+CMOSContent: stmt: ConfigureManager.DeleteAllNode(Configure.ModuleConfigPath + "\\NetCoinCMOSConfig.xml")
+COMComboBoxIndex: identifier Common in: ConnectStatus == Common.ConnectStatus.Connected.ToUpper()
+CbSwitch: stmt: SRManagerCPU.guide_cpu_sr_init()
+CenterX: identifier DateTime in: DateTime.Now
+CenterY: identifier DateTime in: DateTime.Now
+CurrImageBrush: assign currImageBrush
+Data: identifier string in: value.Equals(string.Empty) || value.Contains(__S0__)
+DevID: identifier netDeviceList in: netDeviceList.devInfos[m_devID]
+ExpertPrintSwitch: stmt: ExpertPrintTimer.Change(10, 500)
+GetPicSizeH: assign _
+GetPicSizeW: assign _
+IsAreaTemper: identifier temperatureView in: value && temperatureView.Expander_Medical.IsExpanded
+IsCameraLink: stmt: SendCommandHelper.Instance.sp.Close()
+IsNET: identifier GSTNetManager in: GSTNetManager.guide_net_initial() >= 0
+IsRealTimeDetectStriation: identifier CheckYUVCondition in: !CheckYUVCondition()
+IsRealTimeINULocal: stmt: ((UIElement)((DiagnosticView)View).NonUniformityLocalWidthAndHeight_TextBox).IsEnabled = false
+IsRealTimeINUMultiframe: stmt: ((UIElement)((DiagnosticView)View).NonUniformityFrameCount_TextBox).IsEnabled = false
+IsRealTimeSDDX: identifier CheckCondition in: !CheckCondition()
+IsRealTimeTDDX: identifier CheckCondition in: !CheckCondition()
+IsRealTimeTemp: stmt: bool? flag = NotifyCenter.Send("GetConnectStatus") as bool?
+MeasureParamPrintSwitch: stmt: PrintMeasureParamTimer.Change(10, 500)
+TempShowType: assign AnalyseObject.Instance.TempShowType
+TextContentValue: identifier JudgeTextContent in: JudgeTextContent(value) && trunc(IsSOCVisibility) == 2
+## event (47)
+UpdateADCValue: stmt: SeriesValues_ADC.Add((int)value)
+UpdateAFGradValue: stmt: SeriesValues_AFGrad.Add((int)value)
+UpdateAnalyseRect: identifier Point in: (Point[])value
+UpdateAnalyseRectOfAdvance: identifier Point in: (Point[])value
+UpdateAnalyseRectRange: stmt: int[] array = (int[])value
+UpdateAnalyseRectRangeOfAdvance: stmt: int[] array = (int[])value
+UpdateCenterRegionRect: identifier Point in: (Point[])value
+UpdateColdestTempCursorTextAlignment: identifier HorizontalAlignment in: (HorizontalAlignment)value
+UpdateColdestTempCursorTextAlignmentOfBigVideo: identifier HorizontalAlignment in: (HorizontalAlignment)value
+UpdateCursorByKeyBoard: identifier lenCalibrationView in: (lenCalibrationView).IsVisible
+UpdateCursorByMouse: identifier lenCalibrationView in: ((lenCalibrationView).IsVisible && lenCalibrationView.expander2.IsExpanded && CursorSwitch) || flag || IsSpExpander_MeasureParam
+UpdateDebugComponentViewModel: identifier DebugComponentViewModel in: (DebugComponentViewModel)value
+UpdateDeviceNameList: stmt: GSTUsb3Manager.device_info_list device_info_list = (GSTUsb3Manager.device_info_list)value
+UpdateEndPoint_MouseMove: stmt: Point val = (Point)p
+UpdateEndPoint_MouseUp: stmt: startPoint.X /= 2
+UpdateExpertDebugPage: stmt: List<DebugComponentViewModel> debugComponentViewModelList = expertView.debugComponentViewModelList
+UpdateFullSN: identifier string in: string.Empty
+UpdateHighestTempCursorTextAlignment: identifier HorizontalAlignment in: (HorizontalAlignment)value
+UpdateHighestTempCursorTextAlignmentOfBigVideo: identifier HorizontalAlignment in: (HorizontalAlignment)value
+UpdateINTCursorByKeyBoard: identifier expertView in: (expertView).IsVisible && expertView.spExpander_ProductAndMeasure.IsExpanded && INTCursorSwitch
+UpdateINTCursorByMouse: identifier expertView in: (expertView).IsVisible && expertView.spExpander_ProductAndMeasure.IsExpanded && INTCursorSwitch
+UpdateIdentificationCodeOfK: stmt: DateTime now = DateTime.Now
+UpdateInitReticleColor: identifier lenCalibrationView in: lenCalibrationView.ReticleColorButton0
+UpdateInitReticleType: stmt: object obj = ((FrameworkElement)lenCalibrationView).FindName($"ReticleTypeButton{ReticleType}")
+UpdateInterfaceProgram: stmt: Tuple<byte, byte, byte> tuple = (Tuple<byte, byte, byte>)value
+UpdateIsAdlinkCOM: identifier SerialPort in: SerialPort.GetPortNames()
+UpdateIsAnalogStandarEnable: assign IsAnalogStandarEnable
+UpdateIsMouseEnter: stmt: ((Point)(ref mouseMovePoint)).X = -1.0
+UpdateIsRealTimeINULocal: stmt: imgNUData.Clear()
+UpdateIsRealTimeINUMultiframe: stmt: imgNUData.Clear()
+UpdateIsToneEnable: assign IsToneEnable
+UpdateIsToneEnable_Expert: assign IsToneEnable
+UpdateMINISNOfK: stmt: byte[] array = (byte[])value
+UpdateMarkType: identifier string in: value != string.Empty
+UpdateMinAfterCorrect: identifier CaptureTimer in: CaptureTimer.IsEnabled
+UpdateModuleInfo: stmt: string[] coinMap = ProtocolMap.GetCoinMap(b)
+UpdateModuleInfoInImage: assign _
+UpdateModuleType: identifier CommonFunc in: true && CommonFunc.LgResourceDic.Contains(moduleTypeKey)
+UpdateNetDevice: stmt: GSTNetManager.guide_net_getdevicelist(ref netDeviceList)
+UpdateNetDeviceInfo: stmt: GSTNetManager.guide_net_device_info_t guide_net_device_info_t = (GSTNetManager.guide_net_device_info_t)value
+UpdateNetdBackgroundRect: identifier Point in: (Point[])value
+UpdateNetdTargetRect: identifier Point in: (Point[])value
+UpdateReticleColor: stmt: object obj = ((FrameworkElement)lenCalibrationView).FindName($"ReticleColorButton{b}")
+UpdateReticleType: stmt: object obj = ((FrameworkElement)lenCalibrationView).FindName($"ReticleTypeButton{ReticleType}")
+UpdateStartPoint: stmt: Point p2 = (Point)p
+UpdateUpdateBar: identifier UpdateBarPathMap in: UpdateBarPathMap[trunc(value])
+UpdateY16StdValue: stmt: SeriesValues_Y16Std.Add((int)value)
+## method (108)
+AddAnalyseObject: identifier AnalyseObject in: AnalyseObject.Instance.getCurrSelectedIndex() < 0
+BeginSUCWait: assign beginSUCWaitBtn
+CalcNETD: stmt: await Task.Run(delegate
+		{
+			
+			
+			try
+			{
+				Queue<short[]> queue;
+				Queue<short[]> queue2;
+				int num;
+				wh
+CaptureSUCModel: assign captureSUCModelBtn
+CenterZoom: stmt: Zoom *= 2
+CheckBoxFunc: identifier ctrl in: !ctrl.IsEnabled
+CheckGG: stmt: short[] array = (short[])NotifyCenter.Send("GetGGUpload")
+ChooseColorizePathCmdExcute: stmt: OpenFileDialog val = new OpenFileDialog()
+ChooseFilePathCmdExcute: stmt: FolderBrowserDialog val = new FolderBrowserDialog()
+ChoosePath: stmt: OpenFileDialog val = new OpenFileDialog()
+ChooseSplitLinePathCmdExcute: stmt: FolderBrowserDialog val = new FolderBrowserDialog()
+CloseWindow: loop while
+ConnectDevice: identifier Common in: ConnectContent == Common.ConnectStatus.Connected
+CursorMove: stmt: CursorY--
+DetectStriation: identifier CheckYUVCondition in: !CheckYUVCondition()
+FactoryDefaults: stmt: MessageBoxResult val = MessageDialog.ShowYesNo("msgBox_IsResetFactory")
+GenerateHist: identifier CheckCondition in: !CheckCondition()
+HandleDiagnostic: stmt: List<byte> list = new List<byte>()
+HandleHomeBtn: identifier DateTime in: DateTime.Now
+HandleKUpgrade: stmt: byte[] array2 = new byte[16]
+			{
+				85, 170, 11, 0, 2, 0, 0, 0, 0, 0,
+				0, 0, 0, 0, 0, 240
+			}
+HandleProductMeasure: assign IntAdjustTimer.IsEnabled
+LanguageSwitch: stmt: ResourceDictionary val = ((IEnumerable<ResourceDictionary>)Application.Current.Resources.MergedDictionaries).FirstOrDefa
+LoadTick: identifier TickPlacement in: (TickPlacement)2
+OnSymbolTypeChanged: identifier IsSOCVisibility in: trunc(IsSOCVisibility) == 0
+OpenCloseVideo: identifier string in: string.Empty
+OpenServoSoftware: identifier AppDomain in: AppDomain.CurrentDomain.BaseDirectory + __S0__
+PaletteSetting: assign _
+Read: stmt: byte[] cmd = new byte[12]
+			{
+				85,
+				170,
+				7,
+				(byte)Convert.ToSByte(m_readParamSeq.Substring(0, 2), 16),
+		
+RefreshLayout: identifier diagnosticView in: coin.IsNET != (diagnosticView.expanderNetSetting).IsVisible
+SaveFileCmdExcute: stmt: using (FileStream fileStream = new FileStream("D:\\data.bin", FileMode.Create))
+		{
+			List<byte> list = new List<byte>(
+SelectReticleColorImageBtn: stmt: Border childObject = CommonFunc.GetChildObject<Border>((DependencyObject)(object)btn, "bd")
+SelectReticleTypeImageBtn: stmt: Border childObject = CommonFunc.GetChildObject<Border>((DependencyObject)(object)btn, "bd")
+SetA0: identifier textBox in: Number(textBox.Text)
+SetA1: identifier textBox in: Number(textBox.Text)
+SetB1: identifier textBox in: Number(textBox.Text)
+SetBiasMode: identifier textBox in: Number(textBox.Text)
+SetCSize: identifier textBox in: Number(textBox.Text)
+SetChangeTemperatureThreshold: identifier textBox in: Number(textBox.Text)
+SetColdMachineThreshold: identifier textBox in: Number(textBox.Text)
+SetDefinitionThreshold: identifier textBox in: Number(textBox.Text)
+SetDifferenceBetweenTECAndTemperature: identifier textBox in: Number(textBox.Text)
+SetFirstStopFrame: identifier textBox in: Number(textBox.Text)
+SetGAINMeasureParam: identifier textBox in: Number(textBox.Text)
+SetGFIDMeasureParam: identifier textBox in: Number(textBox.Text)
+SetINTMeasureParam: identifier textBox in: Number(textBox.Text)
+SetIdacEven: identifier textBox in: Number(textBox.Text)
+SetIdacOdd: identifier textBox in: Number(textBox.Text)
+SetInitialNUC: identifier textBox in: Number(textBox.Text)
+SetK1: identifier textBox in: Number(textBox.Text)
+SetK2: identifier textBox in: Number(textBox.Text)
+SetK3: identifier textBox in: Number(textBox.Text)
+SetK4: identifier textBox in: Number(textBox.Text)
+SetK5: identifier textBox in: Number(textBox.Text)
+SetK6: identifier textBox in: Number(textBox.Text)
+SetK7: identifier textBox in: Number(textBox.Text)
+SetK8: identifier textBox in: Number(textBox.Text)
+SetKF: identifier textBox in: Number(textBox.Text)
+SetMinGearSpace: identifier textBox in: Number(textBox.Text)
+SetMotorGyrationFrameCount: identifier textBox in: Number(textBox.Text)
+SetNUCCorrectionStep: identifier textBox in: Number(textBox.Text)
+SetNUCLowerThreshold: identifier textBox in: Number(textBox.Text)
+SetNUCUpperThreshold: identifier textBox in: Number(textBox.Text)
+SetP4: identifier textBox in: Number(textBox.Text)
+SetP5: identifier textBox in: Number(textBox.Text)
+SetP6: identifier textBox in: Number(textBox.Text)
+SetP7: identifier textBox in: Number(textBox.Text)
+SetP8: identifier textBox in: Number(textBox.Text)
+SetP9: identifier textBox in: Number(textBox.Text)
+SetRC: identifier textBox in: Number(textBox.Text)
+SetRD: identifier textBox in: Number(textBox.Text)
+SetRelationProperty: identifier ConfigureManager in: ConfigureManager.FindValueByName(ConfigureManager.GetRootNode(Configure.ModuleConfigPath + __S0__), __S1__, __S2__) == __S3__
+SetResTrmEven: identifier textBox in: Number(textBox.Text)
+SetResTrmOdd: identifier textBox in: Number(textBox.Text)
+SetSensorPwctl: identifier textBox in: Number(textBox.Text)
+SetSensorTurn: identifier textBox in: Number(textBox.Text)
+SetShotType: identifier textBox in: textBox.Text
+SetTECN: identifier textBox in: Number(textBox.Text)
+SetTime: assign captureBtn
+SetTj: identifier textBox in: trunc((Number(textBox.Text) * 100.0))
+SetTrendJudge: identifier textBox in: Number(textBox.Text)
+SetUpdateBTemperatureThreshold: identifier textBox in: Number(textBox.Text)
+SetUpdateNUCTemperatureThreshold: identifier textBox in: Number(textBox.Text)
+SetVGFID: identifier textBox in: Number(textBox.Text)
+SetVSKMeasureParam: identifier textBox in: Number(textBox.Text)
+SetVbus: identifier textBox in: Number(textBox.Text)
+SetVdacEven: identifier textBox in: Number(textBox.Text)
+SetVdacTrm: identifier textBox in: Number(textBox.Text)
+SetY16z: identifier textBox in: Number(textBox.Text)
+SetdY16: identifier textBox in: Number(textBox.Text)
+ShowAnalyseObjTool: stmt: CommonFunc.DelayAction(delegate
+		{
+			((DispatcherObject)homeView).Dispatcher.Invoke((Action)delegate
+			{
+				IsShowAn
+ShowTempObj: stmt: ((UIElement)homeView.sub_grid).Visibility = (Visibility)0
+ShowTips: identifier CommonFunc in: CommonFunc.LgResourceDic.Source.OriginalString.EndsWith(__S0__)
+Snapshot: identifier Common in: ConnectContent != Common.ConnectStatus.Connected
+SoftRestart: stmt: MessageBoxResult val = MessageDialog.ShowYesNo("msgBox_IsSoftRestart")
+SpaceDomainDX: identifier CheckCondition in: CheckCondition()
+TempThreshold: identifier RangeBase in: ((RangeBase)arg.param).Value
+TimeDomainDX: identifier CheckCondition in: !CheckCondition()
+Update: identifier File in: !File.Exists(FilePathFirst) || !File.Exists(FilePathSecond)
+UpdateRectWidthAndHeight: stmt: rgbQ.Clear()
+UpdateSecondFile: stmt: SendCommandHelper.Instance.SendCommand(command_enum.Update, 0)
+UpdateY16AndParam1: identifier expertView in: expertView.spExpander_ProductAndMeasure.IsExpanded
+UpgradeGG: stmt: OnProcessGGDataEvent onProcessGGDataEvent = delegate
+		{
+			NotifyCenter.Send("UpdateUSBVideoSwitch", false);
+			NotifyC
+Upload: stmt: SendCommandHelper.Instance.SendCommand(command_enum.Upload, 0)
+Video: identifier recordStatus in: recordStatus == RecordStatus.Recording
+Write: stmt: byte[] cmd = new byte[12]
+			{
+				85,
+				170,
+				7,
+				(byte)Convert.ToSByte(m_writeParamSeq.Substring(0, 2), 16),
+	
+ZoomImageRect: identifier isOpen in: isOpen: false
+setPalette: stmt: GSTUsb2Manager.guide_usb_setpalette(index)
+uShowRect: loop for
+## getter (7)
+ElementName: no getter
+IsEnabled: no getter
+IsEnabledLenType: no getter
+IsMINI212: no getter
+IsMini212A: no getter
+IsSOCVisibility: no getter
+SOCVisibility: no getter
+## get (25)
+GetAnalyseRectSwitch: identifier temperatureView in: AnalyseRectSwitch && AnalyseMode != 1 && (temperatureView).IsVisible && temperatureView.expander3.IsExpanded
+GetAnalyseRectSwitchOfAdvance: identifier advanceView in: AnalyseRectSwitch && AnalyseMode != 1 && (advanceView).IsVisible && advanceView.expander1.IsExpanded
+GetCenterRegionSwitch: identifier expertView in: IsUseCenterRegion && (expertView).IsVisible && expertView.spExpander_Diagnosis.IsExpanded && (expertView.Y16MaxAndMinVoltage_StackPanel).IsEnabled
+GetConnectStatus: identifier Common in: ConnectContent == Common.ConnectStatus.Connected
+GetExParam: identifier exParam in: exParam
+GetExpertView: identifier expertView in: expertView
+GetGGUpload: identifier gg_upload in: gg_upload
+GetGreenCursorBmpOfAdvance: identifier greenCursorBmp in: greenCursorBmp
+GetGreenCursorBmpOfTemp: identifier greenCursorBmp in: greenCursorBmp
+GetHundredInverseYUVData: identifier hundredInverseYUVData in: hundredInverseYUVData
+GetHundredY16Data: identifier hundredY16Data in: hundredY16Data
+GetHundredY16DataNETD: identifier hundredY16DataNETD in: hundredY16DataNETD
+GetHundredYUVData: identifier hundredYUVData in: hundredYUVData
+GetHundredYUVDataNETD: identifier hundredYUVDataNETD in: hundredYUVDataNETD
+GetMini212AExParam: identifier mini212AExParam in: mini212AExParam
+GetNonuniformityPrintStreamWriterLocal: identifier swLocal in: swLocal
+GetNonuniformityPrintStreamWriterLocalAndMultiframe: identifier swLocalAndMultiframe in: swLocalAndMultiframe
+GetNonuniformityPrintStreamWriterMultiframe: identifier swMultiframe in: swMultiframe
+GetRectHeight: identifier homeView in: (homeView.rect).Height
+GetRectWidth: identifier homeView in: (homeView.rect).Width
+GetRedCursorBmpOfAdvance: identifier redCursorBmp in: redCursorBmp
+GetRedCursorBmpOfTemp: identifier redCursorBmp in: redCursorBmp
+GetY16Data: identifier y16Data in: y16Data
+GetnetAddress: identifier netAddress in: netAddress
+GetsTemp: identifier sTemp in: sTemp
