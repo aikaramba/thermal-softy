@@ -10,7 +10,16 @@ asarUnpack:
   - node_modules/usb/**
   - node_modules/@serialport/**
 mac:
-  target: [dmg]
+  # Ad-hoc signature: runs on Apple Silicon; not notarized (needs a Developer ID certificate).
+  identity: '-'
+  # Hardened runtime only matters for notarization; with ad-hoc signing it blocks the native modules.
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
   category: public.app-category.developer-tools
   extendInfo:
     NSCameraUsageDescription: Thermal Studio reads video from USB thermal cameras.
