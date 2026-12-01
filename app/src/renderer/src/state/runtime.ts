@@ -21,6 +21,15 @@ const exParam: Record<string, number> = {}
 const mini212AExParam: Record<string, number> = {}
 const disabled = new Set<string>()
 const messageListeners = new Set<(text: string) => void>()
+const activeSetters = new Set<string>()
+async function runSetter(name: string, f: (c: HandlerCtx, v: any) => Promise<void>, value: any): Promise<void> {
+  activeSetters.add(name)
+  try {
+    await f(ctx, value)
+  } finally {
+    activeSetters.delete(name)
+  }
+}
 const ALL_SETTERS = { ...(SETTERS as Record<string, (c: HandlerCtx, v: any) => Promise<void>>), ...SETTER_OVERRIDES }
 let connected = false
 /**
@@ -75,7 +84,9 @@ const ctx: HandlerCtx = {
   },
   async setProp(name, value) {
     const f = ALL_SETTERS[name]
-    if (f) await f(ctx, value)
+    // Re-entrancy guard: the original has same-named properties in different view
+    // models; a handler re-assigning its own property must store it, not re-run.
+    if (f && !activeSetters.has(name)) await runSetter(name, f, value)
     else S.set(name, value)
   },
   async call(name, arg) {
@@ -184,7 +195,7 @@ export async function userSet(prop: string, value: any): Promise<boolean> {
     return false
   }
   try {
-    await f(ctx, value)
+    await runSetter(prop, f, value)
   } catch (e) {
     log(`${prop}: ${String(e)}`)
   }

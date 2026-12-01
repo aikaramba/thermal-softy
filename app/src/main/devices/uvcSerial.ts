@@ -31,6 +31,8 @@ export class UvcSerialCamera extends Camera {
     await new Promise<void>((resolve, reject) => this.port!.once('open', resolve).once('error', reject))
     this.port.on('data', (b: Buffer) => this.handleCommandBytes(new Uint8Array(b)))
 
+    await this.detectResolution()
+    this.assembler = new FrameAssembler(this.width, this.height, 'y16')
     try {
       await this.readVideoContent()
     } catch (e) {

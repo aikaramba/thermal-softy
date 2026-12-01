@@ -3,6 +3,7 @@ import { ReplyParser, buildQuery, buildRaw, toHex } from '@shared/protocol/packe
 import type { Reply } from '@shared/protocol/types'
 import { VideoContent, pixelKindOf, type Frame, type PixelKind } from '@shared/protocol/video'
 import type { DeviceInfo } from '@shared/ipc'
+import { RESOLUTION_MAP } from '@shared/protocol/tables.generated'
 
 export interface CameraEvents {
   frame: [Frame]
@@ -19,8 +20,9 @@ export interface CameraEvents {
 export abstract class Camera extends EventEmitter<CameraEvents> {
   protected readonly parser = new ReplyParser()
   protected content: VideoContent = VideoContent.YUV
-  readonly width = 256
-  readonly height = 192
+  /** Sensor resolution; read from the status page on open (default for older firmware). */
+  width = 256
+  height = 192
 
   constructor(readonly info: DeviceInfo) {
     super()
@@ -73,6 +75,25 @@ export abstract class Camera extends EventEmitter<CameraEvents> {
       throw e
     }
     return wait
+  }
+
+  /**
+   * Read the sensor resolution from status page 00.00, byte 13, as the original
+   * HomeViewModel.HandelStatusPage does (ProtocolMap.ResolutionMap; MINI212Pro is 512x384).
+   */
+  async detectResolution(): Promise<void> {
+    try {
+      // The serial (UVC) camera often ignores the very first query after the port opens.
+      let reply: Reply | null = null
+      for (let i = 0; i < 3 && !reply; i++) reply = await this.query(0x00, 0x00, 800).catch(() => null)
+      if (!reply) throw new Error('no reply to status query')
+      const d = reply.raw
+      const res = d[6] === 5 && d[5] === 60 ? ([512, 384] as const) : RESOLUTION_MAP[d[13]]
+      if (res) [this.width, this.height] = res
+      this.emit('log', `camera model ${d[5]} type ${d[6]}, sensor ${this.width}x${this.height}`)
+    } catch (e) {
+      this.emit('log', `could not read resolution, assuming ${this.width}x${this.height}: ${(e as Error).message}`)
+    }
   }
 
   /** Read the current video content from the camera (page 02 01, byte 7). */

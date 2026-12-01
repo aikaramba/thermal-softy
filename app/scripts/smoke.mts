@@ -24,7 +24,7 @@ function describe(frames: Frame[], label: string): void {
   let min = Infinity, max = -Infinity
   for (const v of f.data) { if (v < min) min = v; if (v > max) max = v }
   const k = f.kind === 'tmp' ? 0.1 : 1
-  console.log(`${label}: ${frames.length} frames (${(frames.length / 2).toFixed(1)} fps), kind=${f.kind}, ` +
+  console.log(`${label}: ${f.width}x${f.height}, ${frames.length} frames (${(frames.length / 2).toFixed(1)} fps), kind=${f.kind}, ` +
     `range ${(min * k).toFixed(1)}..${(max * k).toFixed(1)}${f.kind === 'tmp' ? ' °C' : ''}`)
 }
 
@@ -32,12 +32,16 @@ const mgr = new DeviceManager()
 const devs = await mgr.list()
 console.log('devices:', devs)
 if (!devs.length) process.exit(1)
-const cam = mgr.create(devs[0])
+const cam = mgr.create(devs[Number(process.argv[2] ?? 0)])
 cam.on('log', (l: string) => /<<|>>/.test(l) || console.log('  log:', l))
 cam.on('error', (e: Error) => console.log('  error:', e.message))
 await cam.open()
 console.log('video content after open:', cam.videoContent)
 describe(await collect(cam, 2000), 'initial mode')
+if (process.argv[3] !== 'switch') {
+  await cam.close()
+  process.exit(0)
+}
 console.log('set TMP ->', await cam.setVideoContent(VideoContent.TMP))
 await wait(300)
 describe(await collect(cam, 2000), 'TMP mode')

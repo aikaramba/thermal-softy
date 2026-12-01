@@ -21,8 +21,10 @@ import {
   Zap,
 } from 'lucide-react'
 import type { CameraStatus, DeviceInfo } from '@shared/ipc'
-import { VIDEO_CONTENT_LABEL, type VideoContent } from '@shared/protocol/video'
 import { PALETTES } from '../render/palettes.generated'
+import pkg from '../../../../package.json'
+
+const APP_VERSION = pkg.version
 import { extra, LANGS, str, useLang, type Lang } from '../i18n'
 
 // ------------------------------------------------------------------ title bar
@@ -32,7 +34,6 @@ export function TitleBar(props: {
   selected: string
   onSelect: (id: string) => void
   onConnect: () => void
-  onContent: (c: VideoContent) => void
   lang: Lang
   onLang: (l: Lang) => void
   onDev: () => void
@@ -47,7 +48,7 @@ export function TitleBar(props: {
       <div className="brand">
         <span className="dot" />
         Thermal Studio
-        <small>v0.1</small>
+        <small>v{APP_VERSION}</small>
       </div>
       <div className="spacer" />
       <div className="device-picker no-drag">
@@ -62,20 +63,7 @@ export function TitleBar(props: {
         <button className={`btn sm ${open ? '' : 'primary'}`} disabled={!selected || busy} onClick={props.onConnect}>
           {open ? extra(lang, 'disconnect') : extra(lang, 'connect')}
         </button>
-        <select
-          className="select"
-          style={{ minWidth: 0, width: 190 }}
-          title={extra(lang, 'output')}
-          disabled={status.state !== 'open'}
-          value={status.videoContent ?? ''}
-          onChange={(e) => props.onContent(Number(e.target.value) as VideoContent)}
-        >
-          {Object.entries(VIDEO_CONTENT_LABEL).map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
+
       </div>
       <label className="lang-picker no-drag" title={extra(lang, 'language')}>
         <Languages size={15} />
@@ -132,7 +120,6 @@ export function ToolRail(props: {
   zoom: number
   enlarged: boolean
   onShutter: () => void
-  onFieldShutter: () => void
   onRecord: () => void
   onSnapshot: () => void
   onFreeze: () => void
@@ -156,10 +143,7 @@ export function ToolRail(props: {
         <RefreshCcw size={20} strokeWidth={1.75} />
         {str(lang, 'toolBar_Shutter')}
       </button>
-      <button className="tool" disabled={!connected} onClick={props.onFieldShutter}>
-        <Zap size={20} strokeWidth={1.75} />
-        {str(lang, 'toolBar_SenceCompensater')}
-      </button>
+
       <div className="sep" />
       <button className={`tool ${props.recording ? 'recording' : ''}`} disabled={!connected && !props.recording} onClick={props.onRecord}>
         {props.recording ? <Square size={20} strokeWidth={1.75} /> : <RecordIcon size={20} strokeWidth={1.75} />}

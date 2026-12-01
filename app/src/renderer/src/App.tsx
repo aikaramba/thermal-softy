@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronsLeft, RefreshCw, ScrollText } from 'lucide-react'
 import type { CameraStatus, DeviceInfo } from '@shared/ipc'
-import type { VideoContent } from '@shared/protocol/video'
 import { LangContext, str, extra, type Lang } from './i18n'
-import { NAV, NavRail, PaletteStrip, TitleBar, ToolRail } from './shell/Shell'
+import { NAV, PaletteStrip, TitleBar, ToolRail } from './shell/Shell'
+import { CameraPanel, type PanelSettings } from './screens/CameraPanel'
+import { stats } from './render/colorize'
 import { VideoStage, type StageHandle } from './stage/VideoStage'
 import { ScreenView } from './screens/ScreenView'
 import { AlgorithmView } from './screens/AlgorithmView'
@@ -12,11 +13,14 @@ import { onConnected, onDisconnected, onMessage, refreshAll } from './state/runt
 import { CommandBrowser } from './components/CommandBrowser'
 import { Console } from './components/Console'
 
-const save = (url: string, name: string): void => {
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
+const dataUrlBytes = (url: string): Uint8Array => Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
+const loadSettings = (): PanelSettings => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('panel') ?? '{}') as Partial<PanelSettings>
+    return { processing: 'filtered', maxFps: 0, recordFormat: 'mp4', ...saved, lockRange: false }
+  } catch {
+    return { processing: 'filtered', maxFps: 0, recordFormat: 'mp4', lockRange: false }
+  }
 }
 const stamp = (): string => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 
@@ -27,12 +31,16 @@ export function App(): React.JSX.Element {
   const [selected, setSelected] = useState('')
   const [status, setStatus] = useState<CameraStatus>({ device: null, state: 'closed' })
   const [screen, setScreen] = useState('image')
+  const [settings, setSettings] = useState<PanelSettings>(loadSettings)
+  useEffect(() => localStorage.setItem('panel', JSON.stringify(settings)), [settings])
+  const [cameraFps, setCameraFps] = useState(0)
+  const [locked, setLocked] = useState<[number, number] | null>(null)
   const [palette, setPalette] = useState('IronRed')
   const [zoom, setZoom] = useState(1)
   const [frozen, setFrozen] = useState(false)
   const [recording, setRecording] = useState(false)
   const [enlarged, setEnlarged] = useState(false)
-  const [dev, setDev] = useState<null | 'commands' | 'console'>(null)
+  const [dev, setDev] = useState<null | 'commands' | 'console' | 'original'>(null)
   const [lastLog, setLastLog] = useState('')
   const stage = useRef<StageHandle>(null)
 
@@ -73,8 +81,7 @@ export function App(): React.JSX.Element {
   }, [openKind])
   const log = useCallback((l: string) => setLastLog(l), [])
   const current = screenById(screen)
-  const nav = NAV.find((n) => n.id === screen)
-
+  
   const run = (fn: () => Promise<unknown>): void => {
     fn().catch((e) => setLastLog(`error: ${String(e)}`))
   }
@@ -91,23 +98,14 @@ export function App(): React.JSX.Element {
           selected={selected}
           onSelect={setSelected}
           onConnect={() => run(() => (connected || status.state === 'error' ? window.thermal.close() : window.thermal.open(selected)))}
-          onContent={(c: VideoContent) => run(() => window.thermal.setVideoContent(c))}
           lang={lang}
           onLang={setLang}
           onDev={() => setDev(dev ? null : 'commands')}
         />
 
-        <NavRail
-          active={screen}
-          onSelect={(id) => {
-            setScreen(id)
-            setEnlarged(false)
-          }}
-        />
-
         <section className="panel">
           <div className="panel-head">
-            <h2>{nav?.key ? str(lang, nav.key) : nav?.label}</h2>
+            <h2>{lang === 'uk' ? 'Камера' : 'Camera'}</h2>
             <button
               className={`icon-btn ${syncing ? 'spin' : ''}`}
               title={extra(lang, 'refresh')}
@@ -124,11 +122,22 @@ export function App(): React.JSX.Element {
             </button>
           </div>
           <div className="panel-body">
-            {screen === 'algorithm' ? (
-              <AlgorithmView connected={connected} onLog={log} />
-            ) : (
-              current && <ScreenView key={current.id} screen={current} connected={connected} onLog={log} />
-            )}
+            <CameraPanel
+              status={status}
+              settings={settings}
+              cameraFps={cameraFps}
+              onLog={log}
+              onSettings={(n) => {
+                if (n.lockRange !== settings.lockRange) {
+                  const f = stage.current?.lastFrame()
+                  if (n.lockRange && f) {
+                    const st = stats(f)
+                    setLocked([st.min, st.max])
+                  } else setLocked(null)
+                }
+                setSettings(n)
+              }}
+            />
           </div>
         </section>
 
@@ -138,15 +147,19 @@ export function App(): React.JSX.Element {
             palette={palette}
             zoom={zoom}
             frozen={frozen}
-            lockedRange={null}
+            lockedRange={locked}
             hasDevice={devices.length > 0}
             recording={recording}
+            processing={settings.processing}
+            maxFps={settings.maxFps}
+            onFps={setCameraFps}
           />
           <PaletteStrip
             value={palette}
             onChange={(name, index) => {
               setPalette(name)
-              if (connected) run(() => window.thermal.sendCommand('Palette', { PaletteType: index }))
+              // Palettes are applied by the app (works in every format); the camera's own palette is left alone.
+              void index
             }}
           />
           <div className="statusline">
@@ -164,19 +177,44 @@ export function App(): React.JSX.Element {
           zoom={zoom}
           enlarged={enlarged}
           onShutter={() => run(() => window.thermal.sendCommand('Shutter'))}
-          onFieldShutter={() => run(() => window.thermal.sendCommand('FieldShutter'))}
           onRecord={() => {
             if (!recording) {
-              stage.current?.startRecording()
-              setRecording(true)
+              if (settings.recordFormat === 'raw') {
+                run(async () => {
+                  const path = await window.thermal.startRawRecording(settings.maxFps)
+                  if (path) setRecording(true)
+                })
+              } else {
+                stage.current?.startRecording()
+                setRecording(true)
+              }
             } else {
               setRecording(false)
-              void stage.current?.stopRecording().then((b) => b && save(URL.createObjectURL(b), `thermal_${stamp()}.webm`))
+              if (settings.recordFormat === 'raw') {
+                run(async () => {
+                  const r = await window.thermal.stopRawRecording()
+                  if (r) setLastLog(`saved ${r.frames} frames to ${r.path}`)
+                })
+              } else {
+                run(async () => {
+                  const b = await stage.current?.stopRecording()
+                  if (!b) return
+                  const bytes = new Uint8Array(await b.arrayBuffer())
+                  const name = `thermal_${stamp()}.mp4`
+                  const path = b.type.startsWith('video/mp4')
+                    ? await window.thermal.saveFile(bytes, name, 'MP4 video', ['mp4'])
+                    : await window.thermal.saveWebmAsMp4(bytes, name)
+                  if (path) setLastLog(`saved ${path}`)
+                })
+              }
             }
           }}
           onSnapshot={() => {
             const url = stage.current?.snapshot()
-            if (url) save(url, `thermal_${stamp()}.png`)
+            if (url) run(async () => {
+              const path = await window.thermal.saveFile(dataUrlBytes(url), `thermal_${stamp()}.png`, 'PNG image', ['png'])
+              if (path) setLastLog(`saved ${path}`)
+            })
           }}
           onFreeze={() => setFrozen(!frozen)}
           onZoom={setZoom}
@@ -202,11 +240,38 @@ export function App(): React.JSX.Element {
                 <button className={dev === 'console' ? 'active' : ''} onClick={() => setDev('console')}>
                   {extra(lang, 'console')}
                 </button>
+                <button className={dev === 'original' ? 'active' : ''} onClick={() => setDev('original')}>
+                  {lang === 'uk' ? 'Екрани оригіналу' : 'Original screens'}
+                </button>
                 <button className="close btn ghost sm" onClick={() => setDev(null)}>
                   ✕
                 </button>
               </div>
-              <div className="body">{dev === 'commands' ? <CommandBrowser connected={connected} /> : <Console connected={connected} />}</div>
+              <div className="body">
+                {dev === 'commands' && <CommandBrowser connected={connected} />}
+                {dev === 'console' && <Console connected={connected} />}
+                {dev === 'original' && (
+                  <div className="original-screens">
+                    <p className="hint warn-box">
+                      {lang === 'uk'
+                        ? 'Усі екрани оригінальної програми, перенесені як є. Не перевірені на обладнанні: частина функцій не діє на цих камерах.'
+                        : 'All screens of the original app, ported as-is. Not verified on hardware: some functions have no effect on these cameras.'}
+                    </p>
+                    <select className="select" value={screen} onChange={(e) => setScreen(e.target.value)}>
+                      {NAV.map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.key ? str(lang, n.key) : n.label}
+                        </option>
+                      ))}
+                    </select>
+                    {screen === 'algorithm' ? (
+                      <AlgorithmView connected={connected} onLog={log} />
+                    ) : (
+                      current && <ScreenView key={current.id} screen={current} connected={connected} onLog={log} />
+                    )}
+                  </div>
+                )}
+              </div>
             </aside>
           </>
         )}

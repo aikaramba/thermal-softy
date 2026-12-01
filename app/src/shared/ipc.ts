@@ -44,6 +44,14 @@ export interface ThermalApi {
   onReply(cb: (reply: ReplyEvent) => void): () => void
   onLog(cb: (line: string) => void): () => void
   onStatus(cb: (status: CameraStatus) => void): () => void
+  /** Ask where to save, then write the bytes. Resolves with the path, or null if cancelled. */
+  saveFile(data: Uint8Array, defaultName: string, filterName: string, extensions: string[]): Promise<string | null>
+  /** Start recording raw camera frames (.thraw). Resolves with the path, or null if cancelled. */
+  startRawRecording(maxFps?: number): Promise<string | null>
+  /** Stop raw recording; resolves with frames written. */
+  stopRawRecording(): Promise<{ path: string; frames: number } | null>
+  /** Convert a WebM recording to MP4 (H.264) and save it; fallback when MediaRecorder cannot write MP4. */
+  saveWebmAsMp4(webm: Uint8Array, defaultName: string): Promise<string | null>
 }
 
 export const CH = {
@@ -59,4 +67,8 @@ export const CH = {
   reply: 'camera:reply',
   log: 'camera:log',
   status: 'camera:status',
+  saveFile: 'file:save',
+  rawStart: 'record:raw-start',
+  rawStop: 'record:raw-stop',
+  webmToMp4: 'record:webm-to-mp4',
 } as const

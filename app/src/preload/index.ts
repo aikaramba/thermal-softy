@@ -20,6 +20,10 @@ const api: ThermalApi = {
   onReply: (cb) => subscribe(CH.reply, cb),
   onLog: (cb) => subscribe(CH.log, cb),
   onStatus: (cb) => subscribe(CH.status, cb),
+  saveFile: (data, name, filterName, ext) => ipcRenderer.invoke(CH.saveFile, data, name, filterName, ext),
+  startRawRecording: (maxFps) => ipcRenderer.invoke(CH.rawStart, maxFps),
+  stopRawRecording: () => ipcRenderer.invoke(CH.rawStop),
+  saveWebmAsMp4: (webm, name) => ipcRenderer.invoke(CH.webmToMp4, webm, name),
 }
 
 contextBridge.exposeInMainWorld('thermal', api)

@@ -13,7 +13,8 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 /**
  * "Mars" USB2 camera (04b4:f7f7, older firmware 0525:a4a0): one vendor-specific
  * interface with bulk endpoints. Video streams continuously on 0x81 as raw
- * 256x192x2-byte frames without headers; commands go out on 0x02 and replies
+ * width x height x 2-byte frames without headers (resolution from the status
+ * page: 256x192 on the original Mars, 384x288 on the GSTIR variant); commands go out on 0x02 and replies
  * come back on 0x83.
  *
  * Measured behaviour: changing the video content while a video read is pending
@@ -42,7 +43,9 @@ export class MarsUsbCamera extends Camera {
   }
 
   async open(): Promise<void> {
-    this.connect()
+    await this.connect()
+    await this.detectResolution()
+    this.assembler = new FrameAssembler(this.width, this.height, 'y8')
     try {
       await this.readVideoContent()
     } catch (e) {
@@ -53,11 +56,16 @@ export class MarsUsbCamera extends Camera {
   }
 
   /** Open the device and start listening for command replies. */
-  private connect(): void {
+  private async connect(): Promise<void> {
     const dev = usb.getDeviceList().find((d) => deviceId(d) === this.info.id)
     if (!dev) throw new Error(`device ${this.info.id} not found`)
     this.dev = dev
     dev.open()
+    // Some firmware (e.g. the GSTIR "chipup" variant) reports device class 0xFF, so no OS
+    // driver selects a configuration and the interface does not exist until we do.
+    if (!dev.interfaces?.length) {
+      await new Promise<void>((resolve, reject) => dev.setConfiguration(1, (e) => (e ? reject(e) : resolve())))
+    }
     const iface = dev.interface(0)
     if (process.platform === 'linux' && iface.isKernelDriverActive()) iface.detachKernelDriver()
     iface.claim()
@@ -143,7 +151,7 @@ export class MarsUsbCamera extends Camera {
     while (Date.now() < deadline) {
       await sleep(1000)
       try {
-        this.connect()
+        await this.connect()
         this.startVideo()
         const since = Date.now()
         await sleep(1500)

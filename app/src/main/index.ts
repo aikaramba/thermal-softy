@@ -1,4 +1,9 @@
-import { app, BrowserWindow, ipcMain, systemPreferences } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, systemPreferences } from 'electron'
+import { execFile } from 'node:child_process'
+import { writeFile, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { RawRecorder } from './recording'
+import { ffmpegPath } from './devices/ffmpeg'
 import { join } from 'node:path'
 import { CH, type CameraStatus, type DeviceInfo, type ReplyEvent } from '@shared/ipc'
 import { buildCommand, buildFromDef, applyChecksum, toHex } from '@shared/protocol/packet'
@@ -11,6 +16,7 @@ import type { Camera } from './devices/camera'
 let win: BrowserWindow | null = null
 let camera: Camera | null = null
 let status: CameraStatus = { device: null, state: 'closed' }
+let raw: RawRecorder | null = null
 const devices = new DeviceManager()
 
 const send = (channel: string, ...args: unknown[]): void => {
@@ -59,7 +65,10 @@ async function openCamera(info: DeviceInfo): Promise<CameraStatus> {
   const c = devices.create(info)
   camera = c
   setStatus({ device: info, state: 'opening' })
-  c.on('frame', (f) => send(CH.frame, f))
+  c.on('frame', (f) => {
+    raw?.write(f)
+    send(CH.frame, f)
+  })
   c.on('reply', (r) => send(CH.reply, replyEvent(r)))
   c.on('log', (l) => {
     send(CH.log, l)
@@ -85,7 +94,43 @@ function requireCamera(): Camera {
   return camera
 }
 
+async function askSavePath(defaultName: string, filterName: string, extensions: string[]): Promise<string | null> {
+  const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: filterName, extensions }] })
+  return r.canceled || !r.filePath ? null : r.filePath
+}
+
 function registerIpc(): void {
+  ipcMain.handle(CH.saveFile, async (_e, data: Uint8Array, name: string, filterName: string, ext: string[]) => {
+    const path = await askSavePath(name, filterName, ext)
+    if (path) await writeFile(path, data)
+    return path
+  })
+  ipcMain.handle(CH.rawStart, async (_e, maxFps?: number) => {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+    const path = await askSavePath(`thermal_${stamp}.thraw`, 'Raw thermal recording', ['thraw'])
+    if (!path) return null
+    raw = new RawRecorder(path, maxFps ?? 0)
+    return path
+  })
+  ipcMain.handle(CH.rawStop, async () => {
+    const r = raw
+    raw = null
+    if (!r) return null
+    await r.close()
+    return { path: r.path, frames: r.frames }
+  })
+  ipcMain.handle(CH.webmToMp4, async (_e, webm: Uint8Array, name: string) => {
+    const path = await askSavePath(name, 'MP4 video', ['mp4'])
+    if (!path) return null
+    const dir = await mkdtemp(join(tmpdir(), 'thermal-'))
+    const src = join(dir, 'in.webm')
+    await writeFile(src, webm)
+    await new Promise<void>((resolve, reject) =>
+      execFile(ffmpegPath(), ['-y', '-i', src, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'fast', '-crf', '18', '-movflags', '+faststart', path], (e) => (e ? reject(e) : resolve())),
+    )
+    await rm(dir, { recursive: true, force: true })
+    return path
+  })
   ipcMain.handle(CH.listDevices, () => devices.list())
   ipcMain.handle(CH.open, async (_e, id: string) => {
     const info = (await devices.list()).find((d) => d.id === id)

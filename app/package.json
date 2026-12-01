@@ -1,7 +1,7 @@
 {
   "name": "thermal-studio",
   "productName": "Thermal Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Cross-platform control and viewing app for Guide uncooled infrared camera modules",
   "main": "./out/main/index.js",
   "license": "UNLICENSED",
@@ -14,7 +14,9 @@
     "test": "vitest run",
     "gen": "python3 ../reverse/tools/gen_commands.py && python3 ../reverse/tools/gen_palettes.py && python3 ../reverse/tools/gen_screens.py && python3 ../reverse/tools/gen_readback.py && python3 ../reverse/tools/gen_handlers.py && python3 ../reverse/tools/gen_algorithm.py && python3 ../reverse/tools/gen_features.py && tsx scripts/coverage.mts --write",
     "dist": "electron-vite build && electron-builder",
-    "coverage": "tsx scripts/coverage.mts"
+    "coverage": "tsx scripts/coverage.mts",
+    "dist:mac": "electron-vite build && electron-builder --mac",
+    "dist:win": "electron-vite build && node scripts/fetch-ffmpeg.mjs win32 x64 && electron-builder --win --x64"
   },
   "dependencies": {
     "ffmpeg-static": "^5.3.0",

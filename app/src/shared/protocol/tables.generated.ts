@@ -5,6 +5,9 @@ export const COIN_MAP: Record<number, [string, string]> = {"0": ["PLUG417", "Vie
 /** Same, for ASIC2-based models (status byte 6 == 4). */
 export const COIN_MAP_ASIC2: Record<number, [string, string]> = {"22": ["PLUG417", "View"], "35": ["COIN612G2", "View"], "36": ["COIN612G2", "Thermometry"], "40": ["COIN417G2", "View"], "41": ["COIN417G2", "Thermometry"], "42": ["iHA417WPro", "Thermometry"], "46": ["TWIN412G2", "View"], "47": ["TWIN412G2", "Thermometry"], "48": ["TWIN612G2", "View"], "49": ["TWIN612G2", "Thermometry"], "50": ["Snap625G2", "View"], "52": ["iTL612Pro", "View"], "53": ["iTL612Pro", "Thermometry"], "54": ["iGS612", "View"], "55": ["iGS412", "View"], "56": ["PLUG1212G2", "View"], "57": ["PLUG1212G2", "Thermometry"], "58": ["TWIN1212", "View"], "59": ["TWIN1212", "Thermometry"], "60": ["MINI212", "View"], "61": ["MINI212", "Thermometry"], "62": ["iTL610", "View"], "63": ["iTL610", "Thermometry"], "64": ["COIN1212", "View"], "65": ["COIN1212", "Thermometry"], "66": ["MINI212A", "Thermometry"]}
 
+/** Sensor resolution by status page byte 13 (original ProtocolMap.ResolutionMap). */
+export const RESOLUTION_MAP: Record<number, [number, number]> = {"0": [400, 300], "1": [384, 288], "2": [360, 288], "3": [320, 240], "4": [360, 240], "5": [160, 120], "6": [256, 192], "7": [120, 90], "8": [640, 512], "9": [800, 600], "10": [1280, 1024]}
+
 /** Acknowledgement codes (byte 3 of `55 AA 01 <code> .. F0`) and their messages. */
 export const ACK_MESSAGES: Record<number, string> = {
  "2": "Save setting successfully!",

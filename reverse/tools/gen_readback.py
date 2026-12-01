@@ -304,6 +304,9 @@ def gen_protocol_tables():
     def coin(name):
         return {int(k): [a, b] for k, a, b in re.findall(r'\{\s*(\d+),\s*new string\[2\]\s*\{\s*"([^"]*)",\s*"([^"]*)"\s*\}\s*\}', dict_block(name))}
 
+    def resolution():
+        return {int(k): [int(w), int(h)] for k, w, h in re.findall(r"\{\s*(\d+),\s*new int\[2\]\s*\{\s*(\d+),\s*(\d+)\s*\}\s*\}", dict_block("ResolutionMap"))}
+
     acks = {int(k): {"zh": zh, "en": en} for k, zh, en in re.findall(r'\{\s*(\d+),\s*new string\[2\]\s*\{\s*"([^"]*)",\s*"([^"]*)"\s*\}\s*\}', dict_block("HandshakeCmdMap"))}
     out = ROOT / "app/src/shared/protocol/tables.generated.ts"
     out.write_text(
@@ -312,6 +315,8 @@ def gen_protocol_tables():
         f"export const COIN_MAP: Record<number, [string, string]> = {json.dumps(coin('CoinMap'))}\n\n"
         "/** Same, for ASIC2-based models (status byte 6 == 4). */\n"
         f"export const COIN_MAP_ASIC2: Record<number, [string, string]> = {json.dumps(coin('CoinMap4Asic2'))}\n\n"
+        "/** Sensor resolution by status page byte 13 (original ProtocolMap.ResolutionMap). */\n"
+        f"export const RESOLUTION_MAP: Record<number, [number, number]> = {json.dumps(resolution())}\n\n"
         "/** Acknowledgement codes (byte 3 of `55 AA 01 <code> .. F0`) and their messages. */\n"
         f"export const ACK_MESSAGES: Record<number, string> = {json.dumps({k: v['en'] for k, v in acks.items()}, ensure_ascii=False, indent=1)}\n",
         encoding="utf-8",

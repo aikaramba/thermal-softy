@@ -11,6 +11,7 @@ function mockCtx(coin: Record<string, unknown> = {}) {
   const state = new Map<string, unknown>()
   const sent: string[] = []
   const hp: Record<string, number> = {}
+  const active = new Set<string>()
   const ctx: HandlerCtx = {
     st: { get: (k) => state.get(k), set: (k, v) => void state.set(k, v) },
     coin: { CoinFunc: 'Normal', ...coin },
@@ -23,13 +24,22 @@ function mockCtx(coin: Record<string, unknown> = {}) {
       sent.push(`${cmd} ${toHex(buildFromDef(def, values))}`)
     },
     sleep: async () => undefined,
-    emit: async () => undefined,
+    emit: async (ev, v) => {
+      const f = (EVENTS as Record<string, (c: HandlerCtx, v: unknown) => Promise<void>>)[ev]
+      if (f) await f(ctx, v)
+    },
     request: () => ({}),
     getProp: (name) => (G[name] ? G[name](ctx) : state.get(name)),
     async setProp(name, v) {
       const f = (SETTERS as Record<string, (c: HandlerCtx, v: unknown) => Promise<void>>)[name]
-      if (f) await f(ctx, v)
-      else state.set(name, v)
+      if (f && !active.has(name)) {
+        active.add(name)
+        try {
+          await f(ctx, v)
+        } finally {
+          active.delete(name)
+        }
+      } else state.set(name, v)
     },
     async call(name, arg) {
       const f = (METHODS as Record<string, (c: HandlerCtx, a: unknown) => Promise<unknown>>)[name]
@@ -42,6 +52,12 @@ function mockCtx(coin: Record<string, unknown> = {}) {
 }
 
 describe('translated original logic', () => {
+  it('a setter that re-assigns its own property does not loop (ImageFlipMode)', async () => {
+    const { ctx, sent } = mockCtx({ IsASIC2: false })
+    await ctx.setProp('ImageFlipMode', 2)
+    expect(sent.map((s) => s.split(' ')[0])).toEqual(['FlipY'])
+  })
+
   it('Distance setter scales x10 and splits into two bytes (original SetDistance)', async () => {
     const { ctx, sent } = mockCtx()
     await SETTERS.Distance(ctx, 2.5)

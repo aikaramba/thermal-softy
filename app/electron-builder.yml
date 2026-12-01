@@ -5,6 +5,9 @@ directories:
 files:
   - out/**
   - package.json
+# Native modules ship N-API prebuilds (incl. win32-x64), so no rebuild is needed - this also
+# makes Windows builds possible from macOS.
+npmRebuild: false
 asarUnpack:
   - node_modules/ffmpeg-static/**
   - node_modules/usb/**
@@ -20,11 +23,21 @@ mac:
     - target: zip
       arch: [arm64]
   artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  files:
+    - '!node_modules/ffmpeg-static/ffmpeg.exe'
   category: public.app-category.developer-tools
   extendInfo:
     NSCameraUsageDescription: Thermal Studio reads video from USB thermal cameras.
 win:
-  target: [nsis]
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: ${productName}-${version}-win-${arch}.${ext}
+  files:
+    - '!node_modules/ffmpeg-static/ffmpeg'
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
 linux:
   target: [AppImage, deb]
   category: Science

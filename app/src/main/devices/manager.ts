@@ -42,10 +42,12 @@ export class DeviceManager extends EventEmitter<{ changed: [DeviceInfo[]] }> {
       const serial = ports.find(
         (p) => p.vendorId?.toLowerCase() === hex(idVendor) && p.productId?.toLowerCase() === hex(idProduct),
       )
+      const same = usb.getDeviceList().filter((x) => x.deviceDescriptor.idVendor === idVendor && x.deviceDescriptor.idProduct === idProduct)
       out.push({
         id: deviceId(d),
         kind: k.kind,
-        name: k.name,
+        // Different models share the same USB id; tell them apart by firmware version / port.
+        name: same.length > 1 ? `${k.name} · fw ${(d.deviceDescriptor.bcdDevice >> 8).toString(16)}.${(d.deviceDescriptor.bcdDevice & 0xff).toString(16).padStart(2, '0')} · USB ${d.busNumber}-${d.portNumbers?.join('.') ?? ''}` : k.name,
         vendorId: idVendor,
         productId: idProduct,
         serialPath: k.kind === 'uvc-serial' ? serial?.path : undefined,

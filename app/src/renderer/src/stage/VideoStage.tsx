@@ -20,13 +20,29 @@ interface Props {
   lockedRange: [number, number] | null
   hasDevice: boolean
   recording: boolean
+  /** 'filtered': temporal noise reduction + steady colour range; 'raw': every frame as received. */
+  processing: 'raw' | 'filtered'
+  /** Output frame rate for display and MP4 recording; 0 = camera rate. */
+  maxFps: number
+  onFps?: (fps: number) => void
+}
+
+/** Robust display range (0.5 / 99.5 percentiles) from a pixel sample, in display units. */
+function percentileRange(f: Frame): [number, number] {
+  const d = f.data
+  const step = Math.max(1, Math.floor(d.length / 4096))
+  const sample: number[] = []
+  for (let i = 0; i < d.length; i += step) sample.push(d[i])
+  sample.sort((a, b) => a - b)
+  const k = f.kind === 'tmp' ? 0.1 : 1
+  return [sample[Math.floor(sample.length * 0.005)] * k, sample[Math.floor(sample.length * 0.995)] * k]
 }
 
 const fmt = (v: number, kind: Frame['kind']): string => (kind === 'tmp' ? `${v.toFixed(1)}°C` : `${Math.round(v)}`)
 
 /** Live thermal image with HUD, colour bar and measurement tools (original: imageFunc area). */
 export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
-  { palette, zoom, frozen, lockedRange, hasDevice, recording },
+  { palette, zoom, frozen, lockedRange, hasDevice, recording, processing, maxFps, onFps },
   ref,
 ) {
   const lang = useLang()
@@ -36,8 +52,10 @@ export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
   const frameRef = useRef<Frame | null>(null)
   const statsRef = useRef<Stats | null>(null)
   const recorder = useRef<{ rec: MediaRecorder; chunks: Blob[] } | null>(null)
-  const props = useRef({ palette, zoom, frozen, lockedRange })
-  props.current = { palette, zoom, frozen, lockedRange }
+  const props = useRef({ palette, zoom, frozen, lockedRange, processing, maxFps, onFps })
+  props.current = { palette, zoom, frozen, lockedRange, processing, maxFps, onFps }
+  // Filtered mode state: recursive temporal average and a slowly-moving colour range.
+  const filt = useRef<{ acc: Float32Array | null; key: string; range: [number, number] | null }>({ acc: null, key: '', range: null })
 
   const [tool, setTool] = useState<Tool>(null)
   const [shapes, setShapes] = useState<Shape[]>([])
@@ -50,6 +68,8 @@ export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
   const hover = useRef<[number, number] | null>(null)
   const [, force] = useState(0)
   const [fps, setFps] = useState(0)
+  const fpsRef = useRef(0)
+  fpsRef.current = fps
   const [hasFrame, setHasFrame] = useState(false)
 
   /** Visible source rectangle (sensor px) for the current zoom, centred. */
@@ -191,7 +211,29 @@ export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
       const octx = o.getContext('2d')!
       image ??= octx.createImageData(f.width, f.height)
       const s = stats(f)
-      colorize(f, PALETTES[props.current.palette] ?? PALETTES.WhiteHot, image.data, props.current.lockedRange ?? undefined, s)
+      let shown: Frame = f
+      let range: [number, number] | undefined = props.current.lockedRange ?? undefined
+      if (props.current.processing === 'filtered') {
+        // Temporal noise reduction: recursive average (resets when size/format changes).
+        const st = filt.current
+        const key = `${f.width}x${f.height}:${f.kind}`
+        if (st.key !== key || !st.acc) {
+          st.acc = Float32Array.from(f.data)
+          st.key = key
+          st.range = null
+        } else {
+          const a = 0.35
+          for (let i = 0; i < f.data.length; i++) st.acc[i] += a * (f.data[i] - st.acc[i])
+        }
+        shown = { ...f, data: st.acc as unknown as Int16Array }
+        if (!range) {
+          // Steady colour range: percentiles, eased over time so the picture does not pump.
+          const r = percentileRange(shown)
+          st.range = st.range ? [st.range[0] + 0.15 * (r[0] - st.range[0]), st.range[1] + 0.15 * (r[1] - st.range[1])] : r
+          range = st.range
+        }
+      } else filt.current.key = ''
+      colorize(shown, PALETTES[props.current.palette] ?? PALETTES.WhiteHot, image.data, range, s)
       octx.putImageData(image, 0, 0)
       frameRef.current = f
       statsRef.current = s
@@ -199,16 +241,22 @@ export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
       force((n) => (n + 1) % 1e6)
     }
 
+    let lastShown = 0
     const unsub = window.thermal.onFrame((f) => {
       count++
       const now = performance.now()
       if (now - t0 >= 1000) {
-        setFps(Math.round((count * 1000) / (now - t0)))
+        const v = Math.round((count * 1000) / (now - t0))
+        setFps(v)
+        props.current.onFps?.(v)
         count = 0
         t0 = now
       }
       setHasFrame(true)
       if (props.current.frozen) return
+      const max = props.current.maxFps
+      if (max > 0 && now - lastShown < 1000 / max - 2) return
+      lastShown = now
       pending = f
       if (!raf) raf = requestAnimationFrame(render)
     })
@@ -256,7 +304,10 @@ export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
     startRecording: () => {
       const cv = canvas.current
       if (!cv || recorder.current) return
-      const rec = new MediaRecorder(cv.captureStream(30), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 8e6 })
+      // Prefer native MP4 (H.264); otherwise WebM, converted to MP4 by ffmpeg on save.
+      const mime = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4'].find((m) => MediaRecorder.isTypeSupported(m)) ?? 'video/webm;codecs=vp9'
+      const rate = props.current.maxFps > 0 ? props.current.maxFps : Math.max(fpsRef.current, 25)
+      const rec = new MediaRecorder(cv.captureStream(rate), { mimeType: mime, videoBitsPerSecond: 12e6 })
       const chunks: Blob[] = []
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
       rec.start(500)
@@ -267,7 +318,7 @@ export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
         const r = recorder.current
         recorder.current = null
         if (!r) return resolve(null)
-        r.rec.onstop = () => resolve(new Blob(r.chunks, { type: 'video/webm' }))
+        r.rec.onstop = () => resolve(new Blob(r.chunks, { type: r.rec.mimeType }))
         r.rec.stop()
       }),
   }))
