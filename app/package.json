@@ -1,7 +1,7 @@
 {
   "name": "thermal-studio",
   "productName": "Thermal Studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Cross-platform control and viewing app for Guide uncooled infrared camera modules",
   "main": "./out/main/index.js",
   "license": "UNLICENSED",

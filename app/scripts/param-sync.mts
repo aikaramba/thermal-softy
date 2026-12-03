@@ -70,6 +70,7 @@ if (runs.length > 1) {
   }
   console.log('LAYOUT\n' + info.join('\n'))
 }
+if (process.argv[7]) (await import('node:fs')).writeFileSync(process.argv[7], data)
 await tx(buildRaw(2, 1, 3, Number(process.argv[6] ?? 0))) // restore
 await sleep(300)
 i.release(true, () => { dev.close(); process.exit(0) })

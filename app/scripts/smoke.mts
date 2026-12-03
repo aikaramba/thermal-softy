@@ -42,6 +42,9 @@ if (process.argv[3] !== 'switch') {
   await cam.close()
   process.exit(0)
 }
+console.log('set Y16 ->', await cam.setVideoContent(VideoContent.Y16))
+await wait(300)
+describe(await collect(cam, 2000), 'Y16 mode')
 console.log('set TMP ->', await cam.setVideoContent(VideoContent.TMP))
 await wait(300)
 describe(await collect(cam, 2000), 'TMP mode')
