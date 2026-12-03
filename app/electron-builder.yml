@@ -2,9 +2,11 @@ appId: com.thermalstudio.app
 productName: Thermal Studio
 directories:
   buildResources: build
+icon: build/icon.png
 files:
   - out/**
   - package.json
+  - build/icon.png
 # Native modules ship N-API prebuilds (incl. win32-x64), so no rebuild is needed - this also
 # makes Windows builds possible from macOS.
 npmRebuild: false

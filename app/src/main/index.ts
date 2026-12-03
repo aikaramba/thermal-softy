@@ -36,6 +36,8 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     title: 'Thermal Studio',
+    // Window/taskbar icon on Windows and Linux (macOS uses the bundle icon).
+    icon: join(__dirname, '../../build/icon.png'),
     backgroundColor: '#0c0d0f',
     titleBarStyle: 'hidden',
     ...(process.platform === 'darwin'
@@ -60,7 +62,15 @@ async function closeCamera(): Promise<void> {
 async function openCamera(info: DeviceInfo): Promise<CameraStatus> {
   await closeCamera()
   if (info.kind === 'uvc-serial' && process.platform === 'darwin') {
-    await systemPreferences.askForMediaAccess('camera').catch(() => false)
+    // UVC video needs macOS Camera permission (the USB2 cameras do not).
+    const granted = await systemPreferences.askForMediaAccess('camera').catch(() => false)
+    if (!granted || systemPreferences.getMediaAccessStatus('camera') === 'denied') {
+      return setStatus({
+        device: info,
+        state: 'error',
+        error: 'Camera access is off for Thermal Studio. Turn it on in System Settings > Privacy & Security > Camera, then reconnect.',
+      })
+    }
   }
   const c = devices.create(info)
   camera = c

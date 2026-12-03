@@ -50,7 +50,20 @@ export class UvcSerialCamera extends Camera {
     const proc = spawn(ffmpegPath(), ['-hide_banner', '-loglevel', 'error', ...input, '-f', 'rawvideo', '-'])
     this.ffmpeg = proc
     const fb = this.assembler.frameBytes
+    // macOS blocks camera access silently (no error, no frames) when the app lacks
+    // Camera permission, so report it instead of waiting forever.
+    let gotData = false
+    const watchdog = setTimeout(() => {
+      if (gotData || this.closing || this.ffmpeg !== proc) return
+      const hint =
+        process.platform === 'darwin'
+          ? 'No video from the camera. Allow camera access for Thermal Studio in System Settings > Privacy & Security > Camera, then reconnect.'
+          : 'No video from the camera. Check that no other program is using it, then reconnect.'
+      this.emit('error', new Error(hint))
+    }, 6000)
+    proc.on('exit', () => clearTimeout(watchdog))
     proc.stdout.on('data', (b: Buffer) => {
+      gotData = true
       const merged = new Uint8Array(this.pending.length + b.length)
       merged.set(this.pending)
       merged.set(b, this.pending.length)

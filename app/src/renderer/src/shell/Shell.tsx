@@ -22,7 +22,9 @@ import {
 } from 'lucide-react'
 import type { CameraStatus, DeviceInfo } from '@shared/ipc'
 import { PALETTES } from '../render/palettes.generated'
+import { VIDEO_CONTENT_LABEL, type VideoContent } from '@shared/protocol/video'
 import pkg from '../../../../package.json'
+import appIcon from '../../../../build/icon.png'
 
 const APP_VERSION = pkg.version
 import { extra, LANGS, str, useLang, type Lang } from '../i18n'
@@ -33,6 +35,7 @@ export function TitleBar(props: {
   status: CameraStatus
   selected: string
   onSelect: (id: string) => void
+  onContent: (c: VideoContent) => void
   onConnect: () => void
   lang: Lang
   onLang: (l: Lang) => void
@@ -46,7 +49,7 @@ export function TitleBar(props: {
   return (
     <header className={`titlebar ${platform}`}>
       <div className="brand">
-        <span className="dot" />
+        <img className="app-icon" src={appIcon} alt="" />
         Thermal Studio
         <small>v{APP_VERSION}</small>
       </div>
@@ -63,6 +66,21 @@ export function TitleBar(props: {
         <button className={`btn sm ${open ? '' : 'primary'}`} disabled={!selected || busy} onClick={props.onConnect}>
           {open ? extra(lang, 'disconnect') : extra(lang, 'connect')}
         </button>
+        <select
+          className="select"
+          style={{ minWidth: 0, width: 210 }}
+          title={extra(lang, 'output')}
+          disabled={status.state !== 'open'}
+          value={status.videoContent ?? ''}
+          onChange={(e) => props.onContent(Number(e.target.value) as VideoContent)}
+        >
+          {status.videoContent === undefined && <option value="">{extra(lang, 'output')}</option>}
+          {Object.entries(VIDEO_CONTENT_LABEL).map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
 
       </div>
       <label className="lang-picker no-drag" title={extra(lang, 'language')}>

@@ -19,6 +19,8 @@ interface Props {
   frozen: boolean
   lockedRange: [number, number] | null
   hasDevice: boolean
+  /** Connection error to show in place of the video. */
+  error?: string
   recording: boolean
   /** 'filtered': temporal noise reduction + steady colour range; 'raw': every frame as received. */
   processing: 'raw' | 'filtered'
@@ -42,7 +44,7 @@ const fmt = (v: number, kind: Frame['kind']): string => (kind === 'tmp' ? `${v.t
 
 /** Live thermal image with HUD, colour bar and measurement tools (original: imageFunc area). */
 export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
-  { palette, zoom, frozen, lockedRange, hasDevice, recording, processing, maxFps, onFps },
+  { palette, zoom, frozen, lockedRange, hasDevice, error, recording, processing, maxFps, onFps },
   ref,
 ) {
   const lang = useLang()
@@ -390,7 +392,7 @@ export const VideoStage = forwardRef<StageHandle, Props>(function VideoStage(
           <div className="video-empty">
             <div>
               <strong>{extra(lang, 'noCamera')}</strong>
-              {hasDevice ? '' : extra(lang, 'plugIn')}
+              {error ? <span className="video-error">{error}</span> : hasDevice ? '' : extra(lang, 'plugIn')}
             </div>
           </div>
         )}

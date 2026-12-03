@@ -97,6 +97,7 @@ export function App(): React.JSX.Element {
           status={status}
           selected={selected}
           onSelect={setSelected}
+          onContent={(c) => run(() => window.thermal.setVideoContent(c))}
           onConnect={() => run(() => (connected || status.state === 'error' ? window.thermal.close() : window.thermal.open(selected)))}
           lang={lang}
           onLang={setLang}
@@ -149,6 +150,7 @@ export function App(): React.JSX.Element {
             frozen={frozen}
             lockedRange={locked}
             hasDevice={devices.length > 0}
+            error={status.state === 'error' ? status.error : undefined}
             recording={recording}
             processing={settings.processing}
             maxFps={settings.maxFps}
