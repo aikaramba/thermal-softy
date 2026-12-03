@@ -10,14 +10,33 @@ import { buildCommand, buildFromDef, applyChecksum, toHex } from '@shared/protoc
 import { COMMANDS, type CommandId } from '@shared/protocol/commands.generated'
 import type { CommandDef, Reply } from '@shared/protocol/types'
 import type { VideoContent } from '@shared/protocol/video'
-import { DeviceManager } from './devices/manager'
+import type { DeviceManager } from './devices/manager'
 import type { Camera } from './devices/camera'
 
 let win: BrowserWindow | null = null
 let camera: Camera | null = null
 let status: CameraStatus = { device: null, state: 'closed' }
 let raw: RawRecorder | null = null
-const devices = new DeviceManager()
+/**
+ * Loaded at startup inside a try/catch: the USB/serial layer uses native modules, and if
+ * one fails to load on a machine, the app should still open and say why instead of
+ * dying with an exception before any window appears.
+ */
+let devices: DeviceManager | null = null
+let devicesError: string | null = null
+async function loadDevices(): Promise<void> {
+  try {
+    const { DeviceManager } = await import('./devices/manager')
+    devices = new DeviceManager()
+  } catch (e) {
+    devicesError = `USB support could not be loaded on this computer: ${(e as Error).message}`
+    console.error(devicesError)
+  }
+}
+function requireDevices(): DeviceManager {
+  if (!devices) throw new Error(devicesError ?? 'USB support not loaded')
+  return devices
+}
 
 const send = (channel: string, ...args: unknown[]): void => {
   if (win && !win.isDestroyed()) win.webContents.send(channel, ...args)
@@ -72,7 +91,7 @@ async function openCamera(info: DeviceInfo): Promise<CameraStatus> {
       })
     }
   }
-  const c = devices.create(info)
+  const c = requireDevices().create(info)
   camera = c
   setStatus({ device: info, state: 'opening' })
   c.on('frame', (f) => {
@@ -141,9 +160,9 @@ function registerIpc(): void {
     await rm(dir, { recursive: true, force: true })
     return path
   })
-  ipcMain.handle(CH.listDevices, () => devices.list())
+  ipcMain.handle(CH.listDevices, () => (devices ? devices.list() : []))
   ipcMain.handle(CH.open, async (_e, id: string) => {
-    const info = (await devices.list()).find((d) => d.id === id)
+    const info = (await requireDevices().list()).find((d) => d.id === id)
     if (!info) throw new Error(`device ${id} not connected`)
     return openCamera(info)
   })
@@ -175,21 +194,27 @@ function registerIpc(): void {
   })
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   registerIpc()
-  devices.on('changed', (d) => {
+  await loadDevices()
+  devices?.on('changed', (d) => {
     send(CH.devices, d)
     // Close the session if its device was unplugged.
     if (camera && !d.some((x) => x.id === camera!.info.id)) void closeCamera()
   })
-  devices.start()
+  try {
+    devices?.start()
+  } catch (e) {
+    devicesError = `USB monitoring failed: ${(e as Error).message}`
+  }
   createWindow()
+  if (devicesError) dialog.showErrorBox('Thermal Studio', devicesError)
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow())
 })
 
 app.on('window-all-closed', () => {
   void closeCamera().finally(() => {
-    devices.stop()
+    devices?.stop()
     if (process.platform !== 'darwin') app.quit()
   })
 })

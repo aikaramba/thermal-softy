@@ -7,6 +7,10 @@ files:
   - out/**
   - package.json
   - build/icon.png
+  # Local node-gyp builds are for the build machine only; node-gyp-build would load them
+  # before the per-platform prebuilds (a macOS binary broke the Windows app at launch).
+  - '!node_modules/usb/build/**'
+  - '!node_modules/@serialport/bindings-cpp/build/**'
 # Native modules ship N-API prebuilds (incl. win32-x64), so no rebuild is needed - this also
 # makes Windows builds possible from macOS.
 npmRebuild: false
